@@ -32,10 +32,11 @@ A versão hospedada ainda mantém os dados em cada navegador separadamente; para
 5. Teste a busca e o filtro por categoria. Em uma tela estreita ou no celular, confira a adaptação da página e deslize a tabela horizontalmente quando necessário.
 6. Clique em **Exportar dados** e guarde o arquivo JSON de cópia. Para restaurá-lo, use **Importar cópia**; essa ação substitui os dados atuais.
 7. Ao terminar os testes, use **Limpar dados**. A confirmação apaga os dados salvos neste navegador.
-8. Cadastre os produtos reais, incluindo quantidades iniciais e o limite de alerta. A quantidade inicial maior que zero também aparece no histórico como estoque inicial.
+8. Cadastre os produtos reais, incluindo foto, quantidade inicial, valor unitário padrão e limite de alerta. A foto é reduzida antes de ser salva neste dispositivo; a quantidade inicial maior que zero também aparece no histórico como estoque inicial.
+9. Em cada entrada ou saída, confira a quantidade e informe o valor unitário da movimentação. O total é calculado automaticamente; o valor padrão vem do cadastro do produto, mas pode ser alterado sem mudar o histórico de outras movimentações.
 
 ## Limitações importantes
 
-Esta primeira versão guarda os dados somente no armazenamento local do navegador usado para abrir a aplicação. Não há servidor, login, sincronização entre celulares/computadores ou acesso compartilhado; limpar os dados do navegador pode apagá-los. Exporte cópias JSON periodicamente. As quantidades são contadas em unidades inteiras nesta versão. Para começar o inventário real, limpe os exemplos e cadastre os produtos no dispositivo e navegador que usará no dia a dia.
+Esta primeira versão guarda produtos, fotos e movimentações somente no armazenamento local do navegador usado para abrir a aplicação. Não há servidor, login, sincronização entre celulares/computadores ou acesso compartilhado; limpar os dados do navegador pode apagá-los. Exporte cópias JSON periodicamente; as fotos também são incluídas nas cópias. Os valores unitários são opcionais e podem ser preenchidos depois. As quantidades são contadas em unidades inteiras nesta versão. Para começar o inventário real, limpe os exemplos e cadastre os produtos no dispositivo e navegador que usará no dia a dia.
 
 Para uso compartilhado e confiável no dia a dia, será necessário adicionar banco de dados e hospedagem. Até lá, use sempre o mesmo dispositivo e navegador para operar o inventário e mantenha cópias de segurança fora do computador.

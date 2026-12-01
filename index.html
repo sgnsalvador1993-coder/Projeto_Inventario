@@ -96,7 +96,7 @@
             <div class="table-wrap">
               <table>
                 <thead>
-                  <tr><th>PRODUTO</th><th>CATEGORIA</th><th>CÓDIGO</th><th>QUANTIDADE</th><th>STATUS</th><th><span class="visually-hidden">Ações</span></th></tr>
+                  <tr><th>PRODUTO</th><th>CATEGORIA</th><th>CÓDIGO</th><th>QUANTIDADE</th><th>VALOR UNITÁRIO</th><th>STATUS</th><th><span class="visually-hidden">Ações</span></th></tr>
                 </thead>
                 <tbody id="products-body"></tbody>
               </table>
@@ -140,6 +140,12 @@
         </div>
         <input type="hidden" id="product-id">
         <label class="form-field">Nome do produto <span class="required">*</span><input id="product-name" required maxlength="80" placeholder="Ex.: Café em grãos"></label>
+        <label class="form-field">Foto do produto<input id="product-image" type="file" accept="image/*"></label>
+        <p class="form-hint">A foto será reduzida para ocupar menos espaço neste dispositivo.</p>
+        <div class="product-image-preview-wrap" id="product-image-preview-wrap" hidden>
+          <img id="product-image-preview" alt="Prévia da foto do produto">
+          <button class="small-action danger-action" id="remove-product-image" type="button">Remover foto</button>
+        </div>
         <div class="form-row">
           <label class="form-field">Categoria<input id="product-category" maxlength="40" placeholder="Ex.: Alimentos"></label>
           <label class="form-field">Código / SKU<input id="product-sku" maxlength="40" placeholder="Ex.: CAF-001"></label>
@@ -148,6 +154,7 @@
           <label class="form-field">Quantidade inicial <span class="required">*</span><input id="product-quantity" required type="number" min="0" step="1" value="0"></label>
           <label class="form-field">Alerta de estoque baixo<input id="product-minimum" type="number" min="0" step="1" value="5"></label>
         </div>
+        <label class="form-field">Valor unitário padrão (R$)<input id="product-unit-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Preencher depois"></label>
         <p class="form-hint">O alerta será exibido quando a quantidade chegar ao limite ou ficar abaixo dele.</p>
         <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="product-dialog">Cancelar</button><button class="button button-primary" type="submit">Salvar produto</button></div>
       </form>
@@ -161,9 +168,13 @@
         </div>
         <input type="hidden" id="movement-kind">
         <label class="form-field">Produto <span class="required">*</span><select id="movement-product" required></select></label>
-        <label class="form-field">Quantidade <span class="required">*</span><input id="movement-quantity" required type="number" min="1" step="1" placeholder="Informe a quantidade"></label>
+        <div class="form-row">
+          <label class="form-field">Quantidade <span class="required">*</span><input id="movement-quantity" required type="number" min="1" step="1" placeholder="Informe a quantidade"></label>
+          <label class="form-field">Valor unitário (R$)<input id="movement-unit-value" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Preencher depois"></label>
+        </div>
         <label class="form-field">Observação <span class="optional">(opcional)</span><input id="movement-note" maxlength="120" placeholder="Ex.: Compra, venda, ajuste..."></label>
         <div id="movement-stock-hint" class="stock-hint"></div>
+        <p id="movement-total" class="form-hint movement-total" aria-live="polite">Informe a quantidade e o valor unitário para calcular o total.</p>
         <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="movement-dialog">Cancelar</button><button class="button button-primary" id="movement-submit" type="submit">Confirmar entrada</button></div>
       </form>
     </dialog>

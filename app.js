@@ -1,6 +1,8 @@
 const STORAGE_KEY = 'estoque-inventario-v1';
 const state = loadState();
 let toastTimer;
+let productImage = '';
+let productImagePromise = null;
 
 const elements = {
   productsBody: document.querySelector('#products-body'),
@@ -59,6 +61,61 @@ function showToast(message) {
   toastTimer = window.setTimeout(() => toast.classList.remove('visible'), 2800);
 }
 
+function formatMoney(cents) {
+  if (!Number.isSafeInteger(cents)) return '—';
+  return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
+}
+
+function centsFromInput(input) {
+  if (!input.value.trim()) return null;
+  const amount = Number(input.value);
+  if (!Number.isFinite(amount) || amount < 0) return NaN;
+  const cents = Math.round((amount + Number.EPSILON) * 100);
+  return Number.isSafeInteger(cents) ? cents : NaN;
+}
+
+function moneyInputValue(cents) {
+  return Number.isSafeInteger(cents) ? (cents / 100).toFixed(2) : '';
+}
+
+function compressProductImage(file) {
+  if (!file.type.startsWith('image/')) return Promise.reject(new Error('Selecione um arquivo de imagem.'));
+  if (file.size > 15 * 1024 * 1024) return Promise.reject(new Error('A foto deve ter no máximo 15 MB.'));
+
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+    const releaseUrl = () => URL.revokeObjectURL(objectUrl);
+    image.onload = () => {
+      try {
+        const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+        const canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext('2d').drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL('image/jpeg', 0.78));
+      } catch (error) {
+        reject(error);
+      } finally {
+        releaseUrl();
+      }
+    };
+    image.onerror = () => {
+      releaseUrl();
+      reject(new Error('Não foi possível abrir essa foto.'));
+    };
+    image.src = objectUrl;
+  });
+}
+
+function updateProductImagePreview() {
+  const previewWrap = document.querySelector('#product-image-preview-wrap');
+  const preview = document.querySelector('#product-image-preview');
+  previewWrap.hidden = !productImage;
+  if (productImage) preview.src = productImage;
+  else preview.removeAttribute('src');
+}
+
 function render() {
   renderStats();
   renderCategoryFilter();
@@ -83,11 +140,15 @@ function renderProducts() {
 
   elements.productsBody.innerHTML = products.map((product) => {
     const low = product.quantity <= product.minimum;
+    const image = product.image
+      ? `<img class="product-avatar product-photo" src="${escapeHtml(product.image)}" alt="">`
+      : `<span class="product-avatar">${escapeHtml(product.name.charAt(0))}</span>`;
     return `<tr>
-      <td><div class="product-cell"><span class="product-avatar">${escapeHtml(product.name.charAt(0))}</span><span><span class="product-name">${escapeHtml(product.name)}</span><span class="product-unit">Unidade</span></span></div></td>
+      <td><div class="product-cell">${image}<span><span class="product-name">${escapeHtml(product.name)}</span><span class="product-unit">Unidade</span></span></div></td>
       <td>${escapeHtml(product.category || '—')}</td>
       <td>${escapeHtml(product.sku || '—')}</td>
       <td><span class="stock-number">${product.quantity.toLocaleString('pt-BR')}</span> <span class="product-unit">un.</span></td>
+      <td>${formatMoney(product.unitValueCents)}</td>
       <td><span class="badge ${low ? 'badge-low' : 'badge-ok'}">${low ? 'Estoque baixo' : 'Em estoque'}</span></td>
       <td><div class="row-actions"><button class="small-action" type="button" data-edit="${escapeHtml(product.id)}">Editar</button><button class="small-action" type="button" data-movement="entrada" data-id="${escapeHtml(product.id)}">+ Entrada</button><button class="small-action" type="button" data-movement="saida" data-id="${escapeHtml(product.id)}">− Saída</button><button class="small-action danger-action" type="button" data-remove="${escapeHtml(product.id)}">Remover</button></div></td>
     </tr>`;
@@ -120,7 +181,7 @@ function renderMovements() {
     return `<article class="movement-item">
       <span class="movement-icon ${isEntry ? 'movement-in' : 'movement-out'}">${isEntry ? '↓' : '↑'}</span>
       <div class="movement-info"><strong>${verb} de ${escapeHtml(movement.productName)}</strong><span>${escapeHtml(movement.note || (isEntry ? 'Reposição de estoque' : 'Baixa de estoque'))}</span></div>
-      <span class="movement-amount ${isEntry ? 'amount-in' : 'amount-out'}">${isEntry ? '+' : '−'}${movement.quantity.toLocaleString('pt-BR')}</span>
+      <span class="movement-amount ${isEntry ? 'amount-in' : 'amount-out'}">${isEntry ? '+' : '−'}${movement.quantity.toLocaleString('pt-BR')} un.${Number.isSafeInteger(movement.totalValueCents) ? `<span class="movement-total-value">Total: ${formatMoney(movement.totalValueCents)}</span>` : ''}</span>
       <time class="movement-time" datetime="${escapeHtml(movement.date)}">${formatDate(movement.date)}</time>
     </article>`;
   }).join('');
@@ -134,6 +195,11 @@ function openProductDialog(product) {
   document.querySelector('#product-name').value = product?.name || '';
   document.querySelector('#product-category').value = product?.category || '';
   document.querySelector('#product-sku').value = product?.sku || '';
+  document.querySelector('#product-image').value = '';
+  document.querySelector('#product-unit-value').value = moneyInputValue(product?.unitValueCents);
+  productImage = product?.image || '';
+  productImagePromise = null;
+  updateProductImagePreview();
   document.querySelector('#product-quantity').value = product?.quantity ?? 0;
   document.querySelector('#product-minimum').value = product?.minimum ?? 5;
   document.querySelector('#product-quantity').disabled = Boolean(product);
@@ -159,9 +225,30 @@ function openMovementDialog(kind, productId) {
   document.querySelector('#movement-dialog-title').textContent = entry ? 'Registrar entrada' : 'Registrar saída';
   document.querySelector('#movement-submit').textContent = `Confirmar ${kind}`;
   document.querySelector('#movement-quantity').value = '';
+  setMovementPriceDefault();
   updateMovementHint();
+  updateMovementTotal();
   elements.movementDialog.showModal();
   document.querySelector('#movement-quantity').focus();
+}
+
+function setMovementPriceDefault() {
+  const product = state.products.find((item) => item.id === document.querySelector('#movement-product').value);
+  document.querySelector('#movement-unit-value').value = moneyInputValue(product?.unitValueCents);
+}
+
+function updateMovementTotal() {
+  const quantity = Number(document.querySelector('#movement-quantity').value);
+  const unitValueCents = centsFromInput(document.querySelector('#movement-unit-value'));
+  const total = document.querySelector('#movement-total');
+  const totalValueCents = quantity * unitValueCents;
+  if (!Number.isSafeInteger(quantity) || quantity <= 0 || !Number.isSafeInteger(unitValueCents)) {
+    total.textContent = 'Informe a quantidade e o valor unitário para calcular o total.';
+  } else if (!Number.isSafeInteger(totalValueCents)) {
+    total.textContent = 'O total ultrapassa o limite de cálculo.';
+  } else {
+    total.textContent = `Total da movimentação: ${formatMoney(totalValueCents)}`;
+  }
 }
 
 function updateMovementHint() {
@@ -175,11 +262,19 @@ function updateMovementHint() {
 function validBackup(data) {
   return data && Array.isArray(data.products) && Array.isArray(data.movements)
     && data.products.every((product) => product && typeof product.id === 'string'
-      && typeof product.name === 'string' && Number.isInteger(product.quantity)
-      && product.quantity >= 0 && Number.isInteger(product.minimum) && product.minimum >= 0)
+      && typeof product.name === 'string' && Number.isSafeInteger(product.quantity)
+      && product.quantity >= 0 && Number.isSafeInteger(product.minimum) && product.minimum >= 0
+      && (product.unitValueCents === undefined || product.unitValueCents === null
+        || (Number.isSafeInteger(product.unitValueCents) && product.unitValueCents >= 0))
+      && (product.image === undefined || product.image === null || product.image === ''
+        || (typeof product.image === 'string' && product.image.startsWith('data:image/'))))
     && data.movements.every((movement) => movement && typeof movement.id === 'string'
-      && typeof movement.productName === 'string' && Number.isInteger(movement.quantity)
+      && typeof movement.productName === 'string' && Number.isSafeInteger(movement.quantity)
       && movement.quantity > 0 && ['entrada', 'saida'].includes(movement.kind)
+      && (movement.unitValueCents === undefined || movement.unitValueCents === null
+        || (Number.isSafeInteger(movement.unitValueCents) && movement.unitValueCents >= 0))
+      && (movement.totalValueCents === undefined || movement.totalValueCents === null
+        || (Number.isSafeInteger(movement.totalValueCents) && movement.totalValueCents >= 0))
       && !Number.isNaN(Date.parse(movement.date)));
 }
 
@@ -209,7 +304,7 @@ document.querySelector('#demo-button').addEventListener('click', () => {
   showToast('Exemplos carregados. Faça testes e limpe os dados ao terminar.');
 });
 
-document.querySelector('#product-form').addEventListener('submit', (event) => {
+document.querySelector('#product-form').addEventListener('submit', async (event) => {
   event.preventDefault();
   const id = document.querySelector('#product-id').value;
   const name = document.querySelector('#product-name').value.trim();
@@ -217,8 +312,10 @@ document.querySelector('#product-form').addEventListener('submit', (event) => {
   const sku = document.querySelector('#product-sku').value.trim();
   const quantity = Number(document.querySelector('#product-quantity').value);
   const minimum = Number(document.querySelector('#product-minimum').value);
-  if (!name || !Number.isInteger(quantity) || quantity < 0 || !Number.isInteger(minimum) || minimum < 0) {
-    showToast('Confira o nome e as quantidades informadas.');
+  const unitValueCents = centsFromInput(document.querySelector('#product-unit-value'));
+  if (!name || !Number.isSafeInteger(quantity) || quantity < 0 || !Number.isSafeInteger(minimum) || minimum < 0
+      || (unitValueCents !== null && !Number.isSafeInteger(unitValueCents))) {
+    showToast('Confira o nome, as quantidades e os valores informados.');
     return;
   }
   const duplicateSku = sku && state.products.some((product) => product.sku.toLocaleLowerCase('pt-BR') === sku.toLocaleLowerCase('pt-BR') && product.id !== id);
@@ -226,11 +323,27 @@ document.querySelector('#product-form').addEventListener('submit', (event) => {
     showToast('Já existe um produto cadastrado com esse código.');
     return;
   }
+  const imageFile = document.querySelector('#product-image').files[0];
+  if (imageFile) {
+    try {
+      productImage = await (productImagePromise || compressProductImage(imageFile));
+    } catch (error) {
+      console.error('Não foi possível preparar a foto do produto.', error);
+      showToast(error.message || 'Não foi possível preparar a foto do produto.');
+      return;
+    }
+  }
+  const product = id ? state.products.find((item) => item.id === id) : null;
+  if (id && !product) {
+    showToast('Não foi possível localizar o produto para atualizar.');
+    return;
+  }
+  const previousProduct = product ? { ...product } : null;
+  const previousMovementCount = state.movements.length;
   if (id) {
-    const product = state.products.find((item) => item.id === id);
-    Object.assign(product, { name, category, sku, minimum });
+    Object.assign(product, { name, category, sku, minimum, unitValueCents, image: productImage });
   } else {
-    const product = { id: crypto.randomUUID(), name, category, sku, quantity, minimum };
+    const product = { id: crypto.randomUUID(), name, category, sku, quantity, minimum, unitValueCents, image: productImage };
     state.products.push(product);
     if (quantity > 0) state.movements.push({
       id: crypto.randomUUID(), kind: 'entrada', productName: name, quantity,
@@ -239,10 +352,41 @@ document.querySelector('#product-form').addEventListener('submit', (event) => {
   }
   try {
     saveState();
-    elements.productDialog.close();
-    render();
-    showToast(id ? 'Produto atualizado.' : 'Produto cadastrado.');
-  } catch { /* saveState already reports the storage error */ }
+  } catch {
+    if (product && previousProduct) Object.assign(product, previousProduct);
+    else state.products.pop();
+    state.movements.splice(previousMovementCount);
+    return;
+  }
+  elements.productDialog.close();
+  render();
+  showToast(id ? 'Produto atualizado.' : 'Produto cadastrado.');
+});
+
+document.querySelector('#product-image').addEventListener('change', async (event) => {
+  const file = event.target.files[0];
+  if (!file) return;
+  const imagePromise = compressProductImage(file);
+  productImagePromise = imagePromise;
+  try {
+    const image = await imagePromise;
+    if (productImagePromise !== imagePromise) return;
+    productImage = image;
+    updateProductImagePreview();
+  } catch (error) {
+    if (productImagePromise !== imagePromise) return;
+    productImagePromise = null;
+    console.error('Não foi possível preparar a foto do produto.', error);
+    event.target.value = '';
+    showToast(error.message || 'Não foi possível preparar a foto do produto.');
+  }
+});
+
+document.querySelector('#remove-product-image').addEventListener('click', () => {
+  productImage = '';
+  productImagePromise = null;
+  document.querySelector('#product-image').value = '';
+  updateProductImagePreview();
 });
 
 elements.productsBody.addEventListener('click', (event) => {
@@ -270,25 +414,40 @@ elements.productsBody.addEventListener('click', (event) => {
   } else if (button.dataset.movement) openMovementDialog(button.dataset.movement, button.dataset.id);
 });
 
-document.querySelector('#movement-product').addEventListener('change', updateMovementHint);
+document.querySelector('#movement-product').addEventListener('change', () => {
+  setMovementPriceDefault();
+  updateMovementHint();
+  updateMovementTotal();
+});
+document.querySelector('#movement-quantity').addEventListener('input', updateMovementTotal);
+document.querySelector('#movement-unit-value').addEventListener('input', updateMovementTotal);
 document.querySelector('#movement-form').addEventListener('submit', (event) => {
   event.preventDefault();
   const kind = document.querySelector('#movement-kind').value;
   const product = state.products.find((item) => item.id === document.querySelector('#movement-product').value);
   const quantity = Number(document.querySelector('#movement-quantity').value);
+  const unitValueCents = centsFromInput(document.querySelector('#movement-unit-value'));
   const note = document.querySelector('#movement-note').value.trim();
-  if (!product || !Number.isInteger(quantity) || quantity <= 0) {
-    showToast('Informe um produto e uma quantidade válida.');
+  if (!product || !Number.isSafeInteger(quantity) || quantity <= 0
+      || (unitValueCents !== null && !Number.isSafeInteger(unitValueCents))) {
+    showToast('Informe um produto, uma quantidade e um valor válidos.');
     return;
   }
   if (kind === 'saida' && quantity > product.quantity) {
     showToast(`Estoque insuficiente. Disponível: ${product.quantity} unidade(s).`);
     return;
   }
+  const totalValueCents = Number.isSafeInteger(unitValueCents) ? quantity * unitValueCents : null;
+  if (totalValueCents !== null && !Number.isSafeInteger(totalValueCents)) {
+    showToast('O total informado ultrapassa o limite de cálculo.');
+    return;
+  }
   const previousQuantity = product.quantity;
   product.quantity += kind === 'entrada' ? quantity : -quantity;
   state.movements.push({
     id: crypto.randomUUID(), kind, productName: product.name, quantity,
+    unitValueCents,
+    totalValueCents,
     note, date: new Date().toISOString(),
   });
   try {
