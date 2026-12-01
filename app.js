@@ -522,6 +522,34 @@ document.querySelector('#import-file-trigger').addEventListener('change', async 
 
 let deferredInstallPrompt = null;
 const installAppButton = document.querySelector('#install-app-button');
+const mobileMenuToggle = document.querySelector('#menu-toggle');
+const mobileMenuIcon = document.querySelector('#menu-toggle-icon');
+const sidebar = document.querySelector('#sidebar');
+const sidebarCloseButton = document.querySelector('#sidebar-close');
+const sidebarBackdrop = document.querySelector('#sidebar-backdrop');
+
+function setMobileMenuOpen(isOpen) {
+  sidebar.classList.toggle('is-open', isOpen);
+  sidebarBackdrop.hidden = !isOpen;
+  document.body.classList.toggle('menu-open', isOpen);
+  mobileMenuToggle.setAttribute('aria-expanded', String(isOpen));
+  mobileMenuIcon.textContent = isOpen ? '×' : '☰';
+}
+
+mobileMenuToggle.addEventListener('click', () => {
+  setMobileMenuOpen(mobileMenuToggle.getAttribute('aria-expanded') !== 'true');
+});
+sidebarCloseButton.addEventListener('click', () => setMobileMenuOpen(false));
+sidebarBackdrop.addEventListener('click', () => setMobileMenuOpen(false));
+sidebar.querySelectorAll('.nav-link').forEach((link) => {
+  link.addEventListener('click', () => setMobileMenuOpen(false));
+});
+document.addEventListener('keydown', (event) => {
+  if (event.key === 'Escape') setMobileMenuOpen(false);
+});
+window.addEventListener('resize', () => {
+  if (window.innerWidth > 650) setMobileMenuOpen(false);
+});
 
 window.addEventListener('beforeinstallprompt', (event) => {
   event.preventDefault();

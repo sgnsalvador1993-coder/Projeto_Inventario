@@ -16,11 +16,12 @@
   </head>
   <body>
     <div class="app-shell">
-      <aside class="sidebar">
+      <aside class="sidebar" id="sidebar">
         <a class="brand" href="#" aria-label="Estoque, início">
           <span class="brand-mark" aria-hidden="true">E</span>
           <span>estoque<span class="brand-period">.</span></span>
         </a>
+        <button class="sidebar-close icon-button" id="sidebar-close" type="button" aria-label="Fechar menu de navegação">×</button>
         <div class="workspace-label">ESPAÇO DE TRABALHO</div>
         <nav class="navigation" aria-label="Navegação principal">
           <a class="nav-link active" href="#visao-geral"><span class="nav-icon">▦</span> Visão geral</a>
@@ -32,9 +33,11 @@
           <span>Dados salvos neste dispositivo</span>
         </div>
       </aside>
+      <button class="sidebar-backdrop" id="sidebar-backdrop" type="button" aria-label="Fechar menu" hidden></button>
 
       <main class="main-content">
         <header class="topbar">
+          <button class="menu-toggle button button-quiet" id="menu-toggle" type="button" aria-label="Menu de navegação" aria-expanded="false" aria-controls="sidebar"><span id="menu-toggle-icon" aria-hidden="true">☰</span></button>
           <div class="mobile-brand"><span class="brand-mark">E</span><strong>estoque<span class="brand-period">.</span></strong></div>
           <span class="topbar-note">Controle de inventário</span>
           <button class="button button-quiet" id="install-app-button" type="button" aria-label="Instalar o aplicativo">↓ <span>Instalar app</span></button>

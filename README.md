@@ -29,6 +29,8 @@ No Android, [baixe o APK](https://sgnsalvador1993-coder.github.io/Projeto_Invent
 
 O Android pode exigir conexão para carregar o inventário hospedado. Os produtos e movimentações continuam salvos somente neste aparelho e navegador/app; exporte cópias JSON periodicamente. Este instalador não foi testado em um aparelho Android físico.
 
+Em telas estreitas, toque em **☰** para abrir a navegação lateral; os nomes das seções e das ações de cópia continuam visíveis.
+
 ### Roteiro de teste
 
 1. Clique em **Carregar exemplos** para ver produtos, resumo de estoque e itens com estoque baixo.
