@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f7f4">
+    <meta name="description" content="Controle simples de produtos, estoque e movimentações.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Inventário">
+    <title>Estoque — Inventário</title>
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="cosmeticos-icon.svg">
+    <link rel="apple-touch-icon" href="./pwa-icon-192.png">
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar">
+        <a class="brand" href="#" aria-label="Estoque, início">
+          <span class="brand-mark" aria-hidden="true">E</span>
+          <span>estoque<span class="brand-period">.</span></span>
+        </a>
+        <div class="workspace-label">ESPAÇO DE TRABALHO</div>
+        <nav class="navigation" aria-label="Navegação principal">
+          <a class="nav-link active" href="#visao-geral"><span class="nav-icon">▦</span> Visão geral</a>
+          <a class="nav-link" href="#produtos"><span class="nav-icon">□</span> Produtos</a>
+          <a class="nav-link" href="#movimentacoes"><span class="nav-icon">↕</span> Movimentações</a>
+        </nav>
+        <div class="sidebar-bottom">
+          <span class="status-dot"></span>
+          <span>Dados salvos neste dispositivo</span>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="mobile-brand"><span class="brand-mark">E</span><strong>estoque<span class="brand-period">.</span></strong></div>
+          <span class="topbar-note">Controle de inventário</span>
+          <button class="button button-quiet" id="install-app-button" type="button" aria-label="Instalar o aplicativo">↓ <span>Instalar app</span></button>
+          <button class="button button-quiet" id="import-button" type="button" title="Restaurar cópia JSON">↑ <span>Importar cópia</span></button>
+          <button class="button button-quiet" id="export-button" type="button" title="Baixar cópia dos dados">↓ <span>Exportar dados</span></button>
+        </header>
+
+        <div class="page-content">
+          <section class="page-heading" id="visao-geral">
+            <div>
+              <p class="eyebrow" id="today-label"></p>
+              <h1>Visão geral</h1>
+              <p class="page-subtitle">Acompanhe seus produtos e movimentações de estoque.</p>
+            </div>
+            <button class="button button-primary" id="new-product-button" type="button"><span class="button-plus">+</span> Novo produto</button>
+          </section>
+
+          <section class="stats-grid" aria-label="Resumo do estoque">
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-label">Produtos cadastrados</span><span class="stat-icon icon-lilac">▤</span></div>
+              <p class="stat-value" id="total-products">0</p>
+              <p class="stat-caption">itens diferentes</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-label">Unidades em estoque</span><span class="stat-icon icon-green">▦</span></div>
+              <p class="stat-value" id="total-units">0</p>
+              <p class="stat-caption">unidades no total</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-label">Estoque baixo</span><span class="stat-icon icon-amber">!</span></div>
+              <p class="stat-value" id="low-stock-count">0</p>
+              <p class="stat-caption">no limite ou abaixo</p>
+            </article>
+            <article class="stat-card">
+              <div class="stat-top"><span class="stat-label">Movimentações</span><span class="stat-icon icon-blue">↕</span></div>
+              <p class="stat-value" id="total-movements">0</p>
+              <p class="stat-caption">registros realizados</p>
+            </article>
+          </section>
+
+          <section class="panel products-panel" id="produtos">
+            <div class="panel-heading">
+              <div>
+                <h2>Seus produtos</h2>
+                <p>Consulte quantidades e registre entradas e saídas.</p>
+              </div>
+              <button class="button button-secondary desktop-add" id="desktop-add-button" type="button">+ Adicionar produto</button>
+            </div>
+            <div class="table-toolbar">
+              <label class="search-box">
+                <span aria-hidden="true">⌕</span>
+                <input id="search-input" type="search" placeholder="Buscar produto ou código" aria-label="Buscar produto ou código">
+              </label>
+              <label class="filter-label">
+                <span class="visually-hidden">Filtrar por categoria</span>
+                <select id="category-filter"><option value="">Todas as categorias</option></select>
+              </label>
+            </div>
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr><th>PRODUTO</th><th>CATEGORIA</th><th>CÓDIGO</th><th>QUANTIDADE</th><th>STATUS</th><th><span class="visually-hidden">Ações</span></th></tr>
+                </thead>
+                <tbody id="products-body"></tbody>
+              </table>
+              <div id="empty-state" class="empty-state">
+                <span class="empty-icon">▤</span>
+                <h3 id="empty-title">Seu estoque começa aqui</h3>
+                <p id="empty-description">Cadastre um produto ou carregue exemplos para conhecer o sistema.</p>
+                <div class="empty-actions">
+                  <button class="button button-primary" id="empty-add-button" type="button">+ Cadastrar produto</button>
+                  <button class="button button-secondary" id="demo-button" type="button">Carregar exemplos</button>
+                </div>
+              </div>
+            </div>
+            <div class="table-footer"><span id="product-count-label">0 produtos</span><span>Os dados ficam salvos neste navegador.</span></div>
+          </section>
+
+          <section class="panel movements-panel" id="movimentacoes">
+            <div class="panel-heading">
+              <div>
+                <h2>Movimentações recentes</h2>
+                <p>Histórico das últimas entradas e saídas.</p>
+              </div>
+            </div>
+            <div id="movements-list" class="movements-list"></div>
+            <div class="empty-movements" id="empty-movements">As movimentações aparecerão aqui quando você registrar entradas ou saídas.</div>
+          </section>
+
+          <footer class="page-footer">
+            <span>Protótipo local · não sincroniza entre dispositivos</span>
+            <button type="button" class="text-button" id="clear-button">Limpar dados</button>
+          </footer>
+        </div>
+      </main>
+    </div>
+
+    <dialog id="product-dialog" class="app-dialog">
+      <form id="product-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow">CATÁLOGO</p><h2 id="product-dialog-title">Novo produto</h2></div>
+          <button class="icon-button" type="button" data-close="product-dialog" aria-label="Fechar">×</button>
+        </div>
+        <input type="hidden" id="product-id">
+        <label class="form-field">Nome do produto <span class="required">*</span><input id="product-name" required maxlength="80" placeholder="Ex.: Café em grãos"></label>
+        <div class="form-row">
+          <label class="form-field">Categoria<input id="product-category" maxlength="40" placeholder="Ex.: Alimentos"></label>
+          <label class="form-field">Código / SKU<input id="product-sku" maxlength="40" placeholder="Ex.: CAF-001"></label>
+        </div>
+        <div class="form-row">
+          <label class="form-field">Quantidade inicial <span class="required">*</span><input id="product-quantity" required type="number" min="0" step="1" value="0"></label>
+          <label class="form-field">Alerta de estoque baixo<input id="product-minimum" type="number" min="0" step="1" value="5"></label>
+        </div>
+        <p class="form-hint">O alerta será exibido quando a quantidade chegar ao limite ou ficar abaixo dele.</p>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="product-dialog">Cancelar</button><button class="button button-primary" type="submit">Salvar produto</button></div>
+      </form>
+    </dialog>
+
+    <dialog id="movement-dialog" class="app-dialog">
+      <form id="movement-form" method="dialog">
+        <div class="dialog-heading">
+          <div><p class="eyebrow" id="movement-kind-label">MOVIMENTAÇÃO</p><h2 id="movement-dialog-title">Registrar entrada</h2></div>
+          <button class="icon-button" type="button" data-close="movement-dialog" aria-label="Fechar">×</button>
+        </div>
+        <input type="hidden" id="movement-kind">
+        <label class="form-field">Produto <span class="required">*</span><select id="movement-product" required></select></label>
+        <label class="form-field">Quantidade <span class="required">*</span><input id="movement-quantity" required type="number" min="1" step="1" placeholder="Informe a quantidade"></label>
+        <label class="form-field">Observação <span class="optional">(opcional)</span><input id="movement-note" maxlength="120" placeholder="Ex.: Compra, venda, ajuste..."></label>
+        <div id="movement-stock-hint" class="stock-hint"></div>
+        <div class="dialog-actions"><button class="button button-secondary" type="button" data-close="movement-dialog">Cancelar</button><button class="button button-primary" id="movement-submit" type="submit">Confirmar entrada</button></div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+    <input id="import-file-trigger" class="visually-hidden" type="file" accept=".json,application/json">
+  </body>
+</html>
