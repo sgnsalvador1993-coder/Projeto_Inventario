@@ -23,7 +23,7 @@ jobs:
       - name: Prepare static site
         run: |
           mkdir -p _site
-          cp index.html styles.css app.js manifest.webmanifest service-worker.js cosmeticos-icon.svg pwa-icon-192.png pwa-icon-512.png _site/
+          cp index.html styles.css app.js manifest.webmanifest service-worker.js cosmeticos-icon.svg pwa-icon-192.png pwa-icon-512.png Inventario.apk _site/
 
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3

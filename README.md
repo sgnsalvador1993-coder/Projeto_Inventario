@@ -23,6 +23,12 @@ No celular, abra esse endereço no navegador e use **Instalar app** ou **Adicion
 
 A versão hospedada ainda mantém os dados em cada navegador separadamente; para sincronizar o estoque entre aparelhos será necessário adicionar banco de dados e uma API.
 
+## Instalar o APK no Android
+
+No Android, [baixe o APK](https://sgnsalvador1993-coder.github.io/Projeto_Inventario/Inventario.apk) ou transfira `Inventario.apk` por cabo/nuvem. Abra o arquivo no app **Arquivos/Downloads** e confirme a instalação. Se o Android pedir, permita temporariamente a instalação de apps desconhecidos para o app usado para abrir o APK. Depois, abra **Inventário** na lista de aplicativos.
+
+O Android pode exigir conexão para carregar o inventário hospedado. Os produtos e movimentações continuam salvos somente neste aparelho e navegador/app; exporte cópias JSON periodicamente. Este instalador não foi testado em um aparelho Android físico.
+
 ### Roteiro de teste
 
 1. Clique em **Carregar exemplos** para ver produtos, resumo de estoque e itens com estoque baixo.
